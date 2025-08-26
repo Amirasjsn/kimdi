@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>بازی حرفه‌ای کارت کیمدی - NFC Mart Demo</title>
+  <meta name="theme-color" content="#0e1220">
+  <style>
+    :root{--bg1:#0e1220;--bg2:#1a2240;--gold:#ffd166;--orange:#ff9f1c;--slate:#94a3b8;--card-w:150px;--card-h:230px}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:tahoma, tahoma, sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#203a43 0%,transparent 60%), radial-gradient(1000px 500px at -10% 100%,#2c5364 0%,transparent 55%), linear-gradient(160deg,var(--bg1),var(--bg2));color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+    header{padding:14px 12px;text-align:center}
+    h1{margin:0 0 6px;font-size:22px}
+    p.lead{margin:0;color:var(--slate)}
+    .wrap{width:100%;max-width:980px;padding:12px}
+    .toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 0}
+    .pill{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:6px 10px;border-radius:999px;font-size:12px}
+    .cards,.collection{display:grid;gap:14px;margin-top:18px}
+    .cards{grid-template-columns:repeat(auto-fit,minmax(var(--card-w),1fr));justify-items:center}
+    .collection{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));justify-items:center}
+    .card{position:relative;width:var(--card-w);height:var(--card-h);cursor:pointer;perspective:800px}
+    .card-inner{position:relative;width:100%;height:100%;border-radius:18px;overflow:hidden;transform-style:preserve-3d;transition:transform .25s ease,filter .25s ease}
+    .card:hover .card-inner{transform:translateY(-4px) rotateX(3deg);filter:brightness(1.05)}
+    .frame{position:absolute;inset:0;border-radius:18px;padding:3px;background:linear-gradient(135deg,#ffd166,#a78bfa,#2dd4bf,#ff9f1c);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+    .foil{position:absolute;inset:0;border-radius:16px;overflow:hidden}
+    .foil::after{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,rgba(255,255,255,.12),rgba(255,255,255,0) 30%,rgba(255,255,255,.18) 60%,rgba(255,255,255,0) 90%);animation:spin 6s linear infinite;mix-blend-mode:overlay;opacity:.45}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .panel{position:absolute;inset:4px;border-radius:14px;background:radial-gradient(220px 120px at 80% 0%,rgba(255,255,255,.06),transparent 60%),repeating-radial-gradient(circle at 25% 110%,rgba(255,255,255,.04) 0 4px,transparent 4px 8px),linear-gradient(160deg,rgba(22,30,60,.95),rgba(10,14,28,.95));color:#101827}
+    .card-header{display:flex;align-items:center;justify-content:space-between;padding:8px 10px}
+    .logo{font-weight:800;letter-spacing:.8px;font-size:12px;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+    .rarity{font-size:11px;padding:3px 8px;border-radius:999px;color:#0b1220;background:var(--gold);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+    .portrait{width:100%;height:110px;overflow:hidden}
+    .portrait img{width:100%;height:100%;object-fit:cover;filter:saturate(1.05) contrast(1.02)}
+    .info{padding:8px 10px;color:#e5e7eb}
+    .name{margin:0 0 4px;font-weight:700;color:#fff;font-size:15px}
+    .stat{margin:0;font-size:13px;opacity:.9}
+    .footer{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;align-items:center}
+    .power{font-weight:900;font-size:18px;color:#fff}
+    .tag{font-size:11px;color:#cbd5e1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);padding:3px 8px;border-radius:8px}
+    .rarity-common .frame{background:linear-gradient(135deg,#a3a3a3,#cbd5e1)}
+    .rarity-rare .frame{background:linear-gradient(135deg,#60a5fa,#06b6d4)}
+    .rarity-epic .frame{background:linear-gradient(135deg,#a78bfa,#22d3ee)}
+    .rarity-legendary .frame{background:linear-gradient(135deg,#ffd166,#ff9f1c)}
+    .rarity-common .foil{opacity:.12}
+    .rarity-rare .foil{opacity:.25}
+    .rarity-epic .foil{opacity:.35}
+    .rarity-legendary .foil{opacity:.6}
+    /* extra shimmer for legendary */
+    .rarity-legendary .card-inner::after{content:"";position:absolute;inset:-40%;background:linear-gradient(90deg,rgba(255,255,255,0) 0%, rgba(255,255,255,0.6) 50%, rgba(255,255,255,0) 100%);transform:skewX(-20deg);animation:legendaryShine 2.2s linear infinite;mix-blend-mode:screen;opacity:.6}
+    @keyframes legendaryShine{0%{transform:translateX(-120%) skewX(-20deg)}50%{transform:translateX(120%) skewX(-20deg)}100%{transform:translateX(-120%) skewX(-20deg)}}
+    #result{margin-top:16px;min-height:40px;font-weight:800}
+    #scoreboard{margin:12px auto 0;display:inline-flex;gap:12px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+    .btn{margin-top:14px;padding:10px 16px;border:0;border-radius:12px;background:var(--gold);font-weight:700;cursor:pointer}
+    .btn:hover{background:var(--orange)}
+    h2{margin:22px 0 6px;font-size:18px}
+    /* splash */
+    #splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,rgba(10,14,28,0.95),rgba(10,14,28,0.98));z-index:9999;flex-direction:column;gap:12px}
+    #splash .logo{font-size:28px;color:var(--gold);letter-spacing:1px}
+    #splash .sub{color:var(--slate)}
+    #progress{width:160px;height:8px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden}
+    #progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--orange));border-radius:999px}
+    /* install prompt */
+    #installBtn{position:fixed;bottom:18px;right:18px;padding:10px 14px;border-radius:12px;background:#22c55e;border:none;color:#041014;font-weight:800;box-shadow:0 8px 24px rgba(34,197,94,.12);cursor:pointer;display:none;z-index:999}
+    @media(max-width:600px){:root{--card-w:130px;--card-h:200px}h1{font-size:20px}.name{font-size:14px}.power{font-size:16px}}
+  </style>
+</head>
+<body>
+  <!-- Splash (NFC Mart) -->
+  <div id="splash" aria-hidden="false">
+    <div class="logo">NFC Mart</div>
+    <div class="sub">بارگذاری دموی NFC — لطفا صبر کنید...</div>
+    <div id="progress"><i></i></div>
+  </div>
+
+  <button id="installBtn">نصب / Add to Home</button>
+
+  <header>
+    <h1>⚽ لیگ حرفه‌ای کارت کیمدی ⚽</h1>
+    <p class="lead">انتخاب کارت، نبرد با حریف، جمع‌آوری و ارتقاء — NFC-ready</p>
+    <div class="toolbar wrap"><span class="pill">نسخه دمو</span><span class="pill">Responsive</span><span class="pill">Foil & Legendary Shine</span></div>
+  </header>
+
+  <main class="wrap">
+    <section class="cards" id="cardContainer"></section>
+    <div id="result"></div>
+    <div id="scoreboard">مرحله: <span id="round">1</span> | برد: <span id="wins">0</span> | باخت: <span id="losses">0</span> | مساوی: <span id="draws">0</span></div>
+    <button class="btn" onclick="resetGame()">شروع دوباره</button>
+    <h2>🎴 کلکسیون کارت‌های شما</h2>
+    <section class="collection" id="collection"></section>
+  </main>
+
+  <script>
+    /***** Game data *****/
+    const players = [
+      { id:1, name: 'بازیکن A', power: 80, rarity: 'rare', img: 'https://i.ibb.co/p1gZ1Tz/player1.jpg' },
+      { id:2, name: 'بازیکن B', power: 70, rarity: 'common', img: 'https://i.ibb.co/FXrbg1J/player2.jpg' },
+      { id:3, name: 'بازیکن C', power: 90, rarity: 'legendary', img: 'https://i.ibb.co/61n6RZ3/player3.jpg' },
+      { id:4, name: 'بازیکن D', power: 60, rarity: 'epic', img: 'https://i.ibb.co/Y8zLQ8k/player4.jpg' }
+    ];
+    const rarityLabel = { common: 'معمولی', rare: 'نادر', epic: 'افسانه‌ای', legendary: 'لجندری' };
+
+    let wins=0, losses=0, draws=0, round=1, maxRounds=5;
+    let collection = [];
+
+    /***** Utility: create elements *****/
+    function el(tag, cls, html){const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e}
+
+    /***** Render card (Kimdi style) *****/
+    function renderCard(p, clickable=true){
+      const root = el('div', `card rarity-${p.rarity}`);
+      const inner = el('div', 'card-inner');
+      const frame = el('div', 'frame');
+      const foil = el('div', 'foil');
+      const panel = el('div', 'panel');
+
+      const header = el('div', 'card-header');
+      header.appendChild(el('div','logo','KIMDI'));
+      header.appendChild(el('div','rarity', rarityLabel[p.rarity] || 'معمولی'));
+
+      const portrait = el('div','portrait');
+      const img = new Image(); img.src=p.img; img.alt=p.name; portrait.appendChild(img);
+
+      const info = el('div','info');
+      info.appendChild(el('h3','name', p.name));
+      info.appendChild(el('p','stat', `قدرت پایه: ${p.power}`));
+
+      const footer = el('div','footer');
+      footer.appendChild(el('div','power', `⚡ ${p.power}`));
+      footer.appendChild(el('div','tag','Card Battle'));
+
+      panel.appendChild(header); panel.appendChild(portrait); panel.appendChild(info); panel.appendChild(footer);
+      inner.appendChild(frame); inner.appendChild(panel); inner.appendChild(foil);
+      root.appendChild(inner);
+
+      if(clickable) root.addEventListener('click', ()=> play(p));
+      return root;
+    }
+
+    function loadCards(){
+      const container = document.getElementById('cardContainer'); container.innerHTML='';
+      players.forEach(p=> container.appendChild(renderCard(p, true)));
+    }
+
+    /***** Sounds using WebAudio (no external files) *****/
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, length=0.12, type='sine'){const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.type=type; o.frequency.value=freq; o.connect(g); g.connect(audioCtx.destination); g.gain.value=0.0001; const now=audioCtx.currentTime; g.gain.exponentialRampToValueAtTime(0.12, now+0.01); o.start(now); g.gain.exponentialRampToValueAtTime(0.0001, now+length); o.stop(now+length+0.02);}
+    function playWin(){ playTone(880,0.15,'sine'); setTimeout(()=>playTone(1320,0.12,'sine'),120); }
+    function playLose(){ playTone(220,0.18,'sawtooth'); setTimeout(()=>playTone(180,0.12,'sawtooth'),150); }
+    function playDraw(){ playTone(440,0.12,'triangle'); }
+
+    /***** Game logic *****/
+    function play(player){
+      if(round>maxRounds) return;
+      // ensure audio context resumed on user gesture
+      if(audioCtx.state==='suspended') audioCtx.resume();
+
+      const opponentPower = Math.floor(Math.random()*100)+50;
+      const res = document.getElementById('result');
+
+      if(player.power > opponentPower){ res.textContent = `${player.name} برنده شد! قدرت حریف ${opponentPower} بود.`; res.style.color='#2ecc71'; wins++; addToCollection(player); playWin(); }
+      else if(player.power < opponentPower){ res.textContent = `${player.name} شکست خورد! قدرت حریف ${opponentPower} بود.`; res.style.color='#ef4444'; losses++; playLose(); }
+      else{ res.textContent = `بازی مساوی شد! قدرت حریف ${opponentPower} بود.`; res.style.color='#eab308'; draws++; playDraw(); }
+
+      round++; updateHUD(); if(round>maxRounds) setTimeout(showFinalResult,900);
+    }
+
+    function addToCollection(player){
+      const existing = collection.find(c=>c.id===player.id);
+      if(!existing){ collection.push({...player}); }
+      else{ existing.power = Math.min(999, existing.power + 5); }
+      renderCollection();
+    }
+
+    function renderCollection(){
+      const col = document.getElementById('collection'); col.innerHTML='';
+      if(collection.length===0){ col.innerHTML = '<span style="opacity:.7">هنوز کارتی جمع‌آوری نکرده‌اید.</span>'; return; }
+      collection.forEach(c=> col.appendChild(renderCard(c,false)));
+    }
+
+    function updateHUD(){ document.getElementById('wins').textContent=wins; document.getElementById('losses').textContent=losses; document.getElementById('draws').textContent=draws; document.getElementById('round').textContent=Math.min(round,maxRounds); }
+
+    function showFinalResult(){ const res=document.getElementById('result'); if(wins>losses){ res.textContent='🏆 تبریک! قهرمان لیگ شدید!'; res.style.color='var(--gold)'; playWin(); } else if(losses>wins){ res.textContent='💔 متاسفانه لیگ را باختید.'; res.style.color='#ef4444'; playLose(); } else { res.textContent='🤝 لیگ با نتیجه مساوی تمام شد.'; res.style.color='#eab308'; playDraw(); } }
+
+    function resetGame(){ wins=0;losses=0;draws=0;round=1;collection=[];updateHUD();document.getElementById('result').textContent='';renderCollection(); }
+
+    /***** Splash behavior (NFC Mart) *****/
+    function fakeLoadThenHideSplash(){
+      const splash = document.getElementById('splash'); const bar = splash.querySelector('#progress > i');
+      let p=0; const t = setInterval(()=>{ p += Math.random()*18; if(p>=100){ p=100; bar.style.width='100%'; clearInterval(t); setTimeout(()=>{ splash.style.opacity='0'; splash.style.pointerEvents='none'; setTimeout(()=>splash.remove(),400); },600); } else { bar.style.width = p + '%'; } }, 220);
+    }
+
+    /***** PWA manifest & service worker (dynamic via blob) *****/
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt = e; const btn = document.getElementById('installBtn'); btn.style.display='block'; });
+    document.getElementById('installBtn').addEventListener('click', async ()=>{
+      if(deferredPrompt){ deferredPrompt.prompt(); const choice = await deferredPrompt.userChoice; if(choice.outcome==='accepted'){ alert('ممنون! اپ نصب شد یا فرایند نصب آغاز شد.'); } deferredPrompt = null; document.getElementById('installBtn').style.display='none'; }
+    });
+
+    // generate a manifest blob and register a small service worker to enable offline+installability in supporting browsers
+    (function createManifestAndSW(){
+      const manifest = { name: 'NFC Mart - Kimdi Demo', short_name:'NFCMart', start_url:'.', display:'standalone', background_color:'#0e1220', theme_color:'#0e1220', icons:[{src:'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"><rect width="100%" height="100%" fill="#0e1220"/><text x="50%" y="54%" font-size="28" fill="#ffd166" font-family="Tahoma, Arial" text-anchor="middle">NFC</text></svg>'), sizes:'192x192', type:'image/svg+xml'}] };
+      const manifestBlob = new Blob([JSON.stringify(manifest)],{type:'application/json'});
+      const manifestURL = URL.createObjectURL(manifestBlob);
+      const link = document.createElement('link'); link.rel='manifest'; link.href = manifestURL; document.head.appendChild(link);
+
+      // simple service worker (cache shell) as blob
+      if('serviceWorker' in navigator){
+        const swCode = `self.addEventListener('install', e=>{ self.skipWaiting(); }); self.addEventListener('fetch', e=>{ /* basic fetch pass-through */ });`;
+        const swBlob = new Blob([swCode],{type:'application/javascript'});
+        const swURL = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swURL).catch(()=>{/* sw registration may fail on some hosts */});
+      }
+    })();
+
+    // init
+    loadCards(); renderCollection(); fakeLoadThenHideSplash(); updateHUD();
+  </script>
+</body>
+</html>
+
